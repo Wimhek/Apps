@@ -1,4 +1,12 @@
 # Apps
 All my apps
 # Vieuw : 
-https://wimhek.github.io/Apps/
+
+
+
+| URL| Omschrijving |
+| -------- | -------- |
+| https://wimhek.github.io/Apps/   | Start Ingang   |
+|    |Magnetron berekeningen    |
+|    |Sjoelen    |
+|    | BMC   |

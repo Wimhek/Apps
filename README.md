@@ -7,6 +7,6 @@ All my apps
 | URL| Omschrijving |
 | -------- | -------- |
 | https://wimhek.github.io/Apps/   | Start Ingang   |
-|    |Magnetron berekeningen    |
+|  https://wimhek.github.io/Apps/Magnetron/index.html  |Magnetron berekeningen    |
 |  https://wimhek.github.io/Apps/Sjoelen/index.html  |Sjoelen    |
 |    | BMC   |

@@ -9,5 +9,5 @@ All my apps
 | https://wimhek.github.io/Apps/   | Start Ingang   |
 |  https://wimhek.github.io/Apps/Magnetron/index.html  |Magnetron berekeningen    |
 |  https://wimhek.github.io/Apps/Sjoelen/index.html  |Sjoelen    |
-|    | BMC   |
+|   https://wimhek.github.io/BMC | BMC   |
 | https://github.com/Wimhek/zwemmarathon| Zwemmarathon

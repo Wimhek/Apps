@@ -1,0 +1,86 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sjoelcompetitie</title>
+<!-- WHH en ChatGPT | Wijzigingen
+1.2 | 15-12-2026 | Standhistorie per ronde en archief van eerdere spellen.
+1.1 | 15-12-2026 | Versiehistorie toegevoegd in de app en de broncode.
+1.0 | 15-12-2026 | Maximaal zes spelers, punten per ronde, tussenstand, gemiddelden, beste scores, correcties, lokaal bewaren, afdrukken en nieuw spel.
+-->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f3fa;color:#222746;font:17px/1.5 system-ui}main{max-width:760px;margin:5vh auto;padding:14px}header{background:#292e59;color:white;padding:25px;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}h1,h2,p{margin:0}h1{font-size:clamp(23px,5vw,32px)}small,footer{font-size:14px}header small{color:#ccccff;letter-spacing:2px;font-weight:bold}aside{display:flex;gap:5px;border-bottom:5px solid #dea264;padding:5px}i{font:bold 17px/32px system-ui;width:32px;text-align:center;background:#ffdbab;color:#49311c;border-radius:50%;box-shadow:0 3px #be8147;margin-bottom:4px}section{background:white;padding:clamp(14px,4vw,30px);border-radius:0 0 18px 18px;box-shadow:0 8px 26px #2828620c}p{color:#555977;margin:5px 0 20px}button,input,select{font:inherit;border:1px solid #afb2cf;padding:11px;border-radius:8px;color:inherit;background:white;min-width:0}button{background:#ececff;font-weight:650;cursor:pointer}button:hover{filter:brightness(.94)}button.primary{background:#464c99;color:white;border-color:#464c99}nav,footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}footer{justify-content:space-between;color:#565c7e;align-items:center}footer button{background:transparent;font-size:16px}article{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}input{width:100%}b{background:#ccccff;border-radius:50%;flex:none;width:32px;line-height:32px;text-align:center}.score{padding:10px 0;border-bottom:1px solid #dddfea;justify-content:space-between;font-weight:bold}.score input{width:105px;flex:none;text-align:center;font-size:21px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:12px 5px}th{background:#ccccff;font-size:14px}td:nth-child(2),th:nth-child(2){text-align:left;overflow-wrap:anywhere}tr:nth-child(even){background:#f1f2fa}.top{background:#ffedc9!important;font-weight:bold}td:last-child{font-weight:bold}select{max-width:100%;margin-bottom:10px}#msg{color:#a12722} @media(max-width:540px){article{grid-template-columns:1fr;gap:8px}main{margin:0 auto;padding:8px}header{padding:14px}aside{display:none}nav button{flex:auto}table{font-size:15px}th,td{padding:10px 3px}}@media print{footer,nav{display:none}}
+dialog{max-width:min(460px,90vw);border:none;border-radius:16px;padding:24px;color:inherit}dialog::backdrop{background:#181b40aa}h3{margin-bottom:0;font-size:17px;color:#464c99}dialog{width:580px;padding:16px}#game{width:100%;margin-top:12px}#historyDlg form{position:sticky;bottom:0;background:white;padding-top:10px}#past{max-height:52vh;overflow:auto}#past table{margin-bottom:16px}#past h3{margin:0 0 6px}</style>
+<main><header><div><small>SJOELEN</small><h1>Sjoelcompetitie</h1></div><aside aria-hidden="true"><i>2</i><i>3</i><i>4</i><i>1</i></aside></header>
+<section><div id="view"></div><div id="msg" role="alert"></div></section>
+<footer><button id="reset">↻ Nieuw spel</button><span id="status"></span><button id="historyBtn" class="primary">Standhistorie</button><small>v1.2</small></footer>
+<dialog id="historyDlg" aria-labelledby="titel"><h2 id="titel">Standhistorie</h2>
+<select id="game" aria-label="Kies een spel"></select>
+<div id="past"></div><form method="dialog"><button class="primary" autofocus>Sluiten</button></form></dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id),key='sjoelen.whh.1',v=$('view'),nums=[0,1,2,3,4,5];
+let s={names:[],rows:[],draft:[]};
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(s));$('status').textContent='✓ Lokaal bewaard'}catch{$('status').textContent='Opslag mislukt • houd dit tabblad open'}}
+function show(html){$('msg').textContent='';v.innerHTML=html}
+function setup(){
+show('<h2>Wie spelen er mee?</h2><p>Vul één tot zes namen in. Laat de overige vakken leeg.</p><form><article>'+nums.map(i=>'<label><b>'+(i+1)+'</b><input maxlength="30" placeholder="Speler '+(i+1)+'"></label>').join('')+'</article><nav><button class="primary">Start spel →</button></nav></form>');
+const fields=[...v.querySelectorAll('input')];
+fields.forEach((f,i)=>{f.value=s.names[i]||'';f.oninput=()=>{s.names=fields.map(x=>x.value);save()}});
+v.querySelector('form').onsubmit=e=>{e.preventDefault();let a=fields.map(x=>x.value.trim()).filter(Boolean);if(!a.length||new Set(a.map(x=>x.toLowerCase())).size!==a.length)return $('msg').textContent='Vul minstens één naam in en gebruik verschillende namen.';s.names=a;s.active=true;save();round()}
+}
+function round(k=s.rows.length){
+let edit=k<s.rows.length;
+show('<h2>Punten invoeren</h2><p>Vul per speler een geheel aantal punten in.</p><select aria-label="Ronde" id="sel">'+[...s.rows,null].map((r,i)=>'<option>Ronde '+(i+1)+(r?' · corrigeren':' · huidig')+'</option>').join('')+'</select><form>'+s.names.map(()=>'<label class="score"><span></span><input type="number" inputmode="numeric" min="0" max="9999" required placeholder="–"></label>').join('')+'<nav><button class="primary">'+(edit?'Correctie bewaren':'Ronde bewaren')+'</button><button type="button" id="rank">Tussenstand</button></nav></form>');
+$('sel').selectedIndex=k;$('sel').onchange=e=>round(e.target.selectedIndex);
+let fields=[...v.querySelectorAll('input')];
+fields.forEach((f,i)=>{f.previousElementSibling.textContent=s.names[i];f.value=(edit?s.rows[k]:s.draft)[i]??'';if(!edit)f.oninput=()=>{s.draft=fields.map(x=>x.value);save()};f.onkeydown=e=>{if(e.key==='Enter'&&fields[i+1]){e.preventDefault();fields[i+1].focus()}}});
+$('rank').onclick=rank;
+v.querySelector('form').onsubmit=e=>{e.preventDefault();s.rows[k]=fields.map(x=>Number(x.value));if(!edit)s.draft=[];save();rank()}
+}
+function rank(){
+let n=s.rows.length,a=s.names.map((name,i)=>({name,sum:s.rows.reduce((t,r)=>t+r[i],0),best:s.rows.reduce((t,r)=>Math.max(t,r[i]),0)})).sort((x,y)=>y.sum-x.sum);
+show('<h2>Tussenstand</h2><p>'+(n?'Na '+n+' bewaarde ronde'+(n===1?'':'s')+'.':'Nog geen ronde bewaard.')+(s.draft.some(Boolean)?' De lopende ronde telt nog niet mee.':'')+'</p><table><thead><tr><th>#</th><th>Speler</th><th>Beste</th><th>Gem.</th><th>Totaal</th></tr></thead><tbody></tbody></table><nav><button class="primary" onclick="round()">Naar ronde '+(n+1)+' →</button>'+(n?'<button onclick="round('+(n-1)+')">Corrigeren</button><button onclick="print()">Afdrukken</button>':'')+'</nav>');
+a.forEach(x=>{let r=v.querySelector('tbody').insertRow(),pos=a.findIndex(y=>y.sum===x.sum)+1;if(n&&pos===1)r.className='top';[n?pos:'–',x.name,n?x.best:'–',n?(x.sum/n).toFixed(1).replace('.',','):'–',x.sum].forEach(t=>r.insertCell().textContent=t)})
+}
+
+s.archive ||= [];
+function standings(g){
+ const totals=g.names.map(()=>0);
+ return g.rows.map((points,i)=>{
+   const list=g.names.map((name,j)=>({name,points:points[j],total:totals[j]+=points[j]})).sort((a,b)=>b.total-a.total);
+   list.forEach(x=>x.place=1+list.findIndex(y=>y.total===x.total));
+   return {round:i+1,list};
+ }).reverse()
+}
+function drawHistory(){
+ const box=$('past'),g=[s,...s.archive][$('game').selectedIndex];
+ box.replaceChildren();
+ if(!g.rows.length)box.textContent='Er zijn nog geen rondes bewaard.';
+ for(const r of standings(g)){
+  const title=document.createElement('h3'),table=document.createElement('table');
+  title.textContent='Stand na ronde '+r.round;
+  table.innerHTML='<thead><tr><th>#</th><th>Speler</th><th>Ronde</th><th>Totaal</th></tr></thead><tbody></tbody>';
+  for(const x of r.list){
+   const tr=table.tBodies[0].insertRow();
+   if(x.place===1)tr.className='top';
+   for(const val of [x.place,x.name,x.points,x.total])tr.insertCell().textContent=val;
+  }
+  box.append(title,table)
+ }
+ box.scrollTop=0
+}
+$('game').onchange=drawHistory;
+$('historyBtn').onclick=()=>{
+ const menu=$('game');
+ menu.replaceChildren(new Option('Huidig spel'));
+ for(const g of s.archive)menu.add(new Option(g.date+' · '+g.names.join(', ')));
+ menu.selectedIndex=s.rows.length||!s.archive.length?0:1;
+ drawHistory();$('historyDlg').showModal()
+};
+$('reset').onclick=()=>{
+ if(!confirm('Nieuw spel beginnen? Bewaarde rondes blijven in de standhistorie. Onvoltooide invoer vervalt.'))return;
+ const archive=s.archive.slice();
+ if(s.rows.length)archive.unshift({names:s.names.slice(),rows:s.rows,date:new Date().toLocaleString('nl-NL')});
+ s={names:s.names.slice(),rows:[],draft:[],archive};save();setup()
+};
+s.active?round():setup();save()
+</script></html>

@@ -1,1 +1,106 @@
-
+<!doctype html>
+<html lang="nl">
+<!-- WHH en ChatGPT | Wijzigingen v1.0, 16-12-2026: eerste versie met directe omrekening en geheugen voor eigen vermogen. -->
+<!-- Wijzigingen v1.1, 16-12-2026: afzonderlijke genummerde kleurvlakken voor verpakking en eigen magnetron. -->
+<!-- Wijzigingen v1.2, 16-12-2026: vier snelkeuzes voor eigen vermogen, bij openen en herstellen altijd 850 W. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnetroncalculator · WimsApps</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f3f3fa;color:#232543;font:17px/1.45 system-ui;margin:0}
+main{width:min(94%,510px);margin:4vh auto}
+a{color:#454785;font-weight:600;text-decoration:none}
+article{margin:16px 0;background:white;box-shadow:0 6px 26px #25255015;border-radius:20px;overflow:hidden}
+header{background:#ccccff;padding:22px;display:flex;align-items:center;gap:12px}
+h1{font-size:clamp(18px,5vw,26px);margin:0;letter-spacing:-.6px}
+form{padding:5%}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label,h2{font-size:16px;font-weight:650}
+h2{margin:0 0 10px}
+input,button{font:inherit;color:inherit;border:1px solid #b5b6d2;border-radius:9px}
+input{display:block;width:100%;margin:5px 0 12px;padding:9px;font-size:23px;background:#fafaff}
+button{background:#eeeeff;padding:10px 0;cursor:pointer;font-weight:600}
+button:hover,button[aria-pressed=true]{background:#50538f;color:white}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:20px}
+hr{border:0;border-top:1px solid #ddddee;margin:18px 0}
+output{display:block;background:#252747;color:#fff;text-align:center;padding:17px;border-radius:14px;margin-top:8px}
+strong{display:block;font: bold 54px/1.25 monospace;color:#b1f4dd}
+small{font-size:14px}
+p,footer{font-size:14px;color:#565973}
+footer{display:flex;justify-content:space-between}
+button[type=reset]{width:100%;background:white;color:#444679}
+form{padding:3%}
+.blok{--kleur:#47498c;padding:14px;border:2px solid var(--kleur);background:#efefff;border-radius:14px}
+.thuis{--kleur:#086352;background:#e6f7f1;margin-top:18px}
+h2{font-size:20px;background:var(--kleur);color:white;margin:-14px -14px 14px;padding:10px 14px;border-radius:10px 10px 0 0}
+h2 b{display:inline-block;text-align:center;width:30px;border-radius:50%;background:white;color:var(--kleur);margin-right:8px}
+input{background:white}
+section input{margin-bottom:0}
+output{background:#063f37;margin:0}
+@media(max-width:380px){header{padding:12px;gap:7px}nav{font-size:15px}}
+#keuze button{background:white;color:#086352;border-color:#086352;font-size:clamp(13px,3.8vw,16px)}
+#keuze button[aria-pressed=true]{background:#086352;color:white}
+</style>
+<main>
+<a href="https://wimhek.github.io/Apps/">← WimsApps</a>
+<article>
+<header><svg width="40" height="32" viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="2" width="38" height="26" rx="4"/><rect x="5" y="6" width="22" height="18" rx="2"/><path d="M9 16q3-6 7 0t7 0M31 8h4m-4 5h4M6 30h5m18 0h5"/><circle cx="33" cy="21" r="2"/></svg><h1>Magnetroncalculator</h1></header>
+<form>
+<div class="blok"><h2><b>1</b>Op de verpakking</h2>
+<label>Vermogen (watt)<input id="bron" type="number" inputmode="numeric" min="1" max="9999" value="800" required></label>
+<nav aria-label="Kies vermogen in watt"></nav>
+<section>
+<label>Minuten<input id="min" type="number" inputmode="numeric" min="0" max="999" value="5"></label>
+<label>Seconden<input id="sec" type="number" inputmode="numeric" min="0" max="59" value="0"></label>
+</section>
+</div>
+<div class="blok thuis"><h2><b>2</b>Mijn magnetron</h2>
+<label>Ingesteld vermogen (watt)<input id="eigen" type="number" inputmode="numeric" min="1" max="9999" value="850" required></label>
+<nav id="keuze" aria-label="Mijn magnetron in watt"></nav>
+<output aria-live="polite"></output>
+</div>
+<p>De tijd is een schatting, afgerond op hele seconden. Controleer of het gerecht door en door warm is. Houd de rusttijd op de verpakking aan.</p>
+<button type="reset">Voorbeeld herstellen</button>
+</form>
+</article>
+<footer>WHH en ChatGPT <span>v1.2 · 16-12-2026</span></footer>
+</main>
+<script>
+const zoek = s => document.querySelector(s);
+const form = zoek('form'), bron = zoek('#bron'), eigen = zoek('#eigen'), uit = zoek('output');
+eigen.value = 850;
+for (const [veld, rij, waarden] of [[bron,zoek('nav'),[600,700,800,900]], [eigen,zoek('#keuze'),[1000,850,600,450]]]) {
+  for (const watt of waarden) {
+    const knop = document.createElement('button');
+    knop.type = 'button';
+    knop.textContent = watt + (veld === eigen ? ' W' : '');
+    knop.value = String(watt);
+    knop.onclick = () => { veld.value = String(watt); bereken() };
+    rij.append(knop);
+  }
+}
+function bereken(){
+  for (const [veld, rij] of [[bron,zoek('nav')],[eigen,zoek('#keuze')]])
+    for (const knop of rij.children)
+      knop.setAttribute('aria-pressed', knop.value === veld.value);
+  const tijd = 60 * zoek('#min').valueAsNumber || 0;
+  const totaal = tijd + (zoek('#sec').valueAsNumber || 0);
+  if (!form.checkValidity() || !totaal) {
+    uit.textContent = 'Vul beide vermogens en een tijd in. Gebruik 0 t/m 59 seconden.';
+    return;
+  }
+  const duur = Math.max(1, Math.round(totaal * Number(bron.value) / Number(eigen.value)));
+  const twee = n => String(n).padStart(2,'0');
+  uit.innerHTML = 'Instellen op ' + Number(eigen.value) + ' watt<strong>' + twee(Math.floor(duur/60)) + ':' + twee(duur%60) + '</strong><small>minuten : seconden</small>';
+}
+form.oninput = bereken;
+form.onsubmit = e => e.preventDefault();
+form.onreset = e => {
+  e.preventDefault();
+  for(const veld of document.querySelectorAll('input')) veld.value = veld.defaultValue;
+  bereken();
+};
+bereken();
+</script>
+</html>

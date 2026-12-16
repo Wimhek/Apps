@@ -10,3 +10,4 @@ All my apps
 |  https://wimhek.github.io/Apps/Magnetron/index.html  |Magnetron berekeningen    |
 |  https://wimhek.github.io/Apps/Sjoelen/index.html  |Sjoelen    |
 |    | BMC   |
+| | Zwemmarathon

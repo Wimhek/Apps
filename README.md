@@ -8,5 +8,5 @@ All my apps
 | -------- | -------- |
 | https://wimhek.github.io/Apps/   | Start Ingang   |
 |    |Magnetron berekeningen    |
-|    |Sjoelen    |
+|  https://wimhek.github.io/Apps/Sjoelen/index.html  |Sjoelen    |
 |    | BMC   |

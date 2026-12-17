@@ -11,3 +11,10 @@ All my apps
 | https://wimhek.github.io/Apps/Sjoelen/index.html     |Sjoelen    |
 | https://wimhek.github.io/BMC                         | BMC   |
 | https://github.com/Wimhek/zwemmarathon               | Zwemmarathon
+
+
+
+- [x] App ontwikkelen
+- [x] Uploaden naar GitHub
+- [ ] App testen
+- [ ] Documentatie maken

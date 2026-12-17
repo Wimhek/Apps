@@ -13,8 +13,3 @@ All my apps
 | https://github.com/Wimhek/zwemmarathon               | Zwemmarathon
 
 
-
-- [x] App ontwikkelen
-- [x] Uploaden naar GitHub
-- [ ] App testen
-- [ ] Documentatie maken

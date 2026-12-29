@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="nl">
+<!-- App: FirebaseTest v1.0 | Bronbestand: FirebaseTest_v1.0.html -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebase Test</title>
+<style>
+:root{color-scheme:light;--ink:#212138;--accent:#666699;--light:#e7e7f2;--line:#c8c8dd}
+*{box-sizing:border-box}body{margin:0;background:#f3f3f9;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{width:min(100% - 28px,620px);margin:24px auto}header{background:#444466;color:white;padding:22px;border-radius:12px 12px 0 0}
+h1{font-size:25px;margin:0}header p{margin:3px 0 0;color:#e5e5f2;font-size:14px}
+section,details{background:#fff;border:1px solid var(--line);padding:20px;margin-top:12px;border-radius:10px}
+h2{font-size:18px;margin:0 0 12px}label{display:block;font-weight:600;margin:12px 0 5px}
+input:not([type=checkbox]),textarea{width:100%;font:inherit;padding:10px;border:1px solid #a6a6be;border-radius:7px;background:white;color:var(--ink)}
+textarea{resize:vertical;min-height:90px}#config{font:13px/1.5 ui-monospace,monospace;min-height:120px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button{border:0;border-radius:7px;font:600 15px system-ui;padding:12px 16px;cursor:pointer;background:var(--accent);color:white;min-height:44px}
+button.secondary{background:var(--light);color:#333355}button:disabled{opacity:.5;cursor:default}
+#status{padding:12px 14px;background:var(--light);border-left:4px solid var(--accent);margin-top:12px;border-radius:6px;overflow-wrap:anywhere}
+#status[data-kind=ok]{background:#e2f1e5;border-color:#388050}#status[data-kind=error]{background:#fbe9e9;border-color:#b52f3c}#status[data-kind=wait]{background:#fff2d6;border-color:#bd841c}
+.check{display:flex;gap:14px;align-items:center;margin:0;padding:14px 0;border-bottom:1px solid var(--line)}input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);margin:0;flex-shrink:0}
+small,.muted{color:#626278}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f0f8;padding:12px;border-radius:6px;font-size:12px}
+a{color:#414188}summary{cursor:pointer;font-weight:700}footer{text-align:right;font-size:12px;color:#666680;margin:15px 3px}
+[hidden]{display:none!important}fieldset{border:0;padding:0;margin:0;min-width:0}ol{padding-left:22px}li{margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Firebase Test</h1><p>WimsApps · synchronisatie tussen apparaten</p></header>
+<div id="status" role="status" aria-live="polite">Firebase-configuratie nodig.</div>
+<section id="setup">
+<h2>Firebase koppelen</h2>
+<p class="muted">Plak het Firebase-configuratieobject uit je webapp. Gebruik exact hetzelfde project op alle apparaten.</p>
+<form id="configForm">
+<label for="config">Firebase-configuratie</label>
+<textarea id="config" spellcheck="false" required placeholder='const firebaseConfig = {&#10;  apiKey: "...",&#10;  projectId: "...",&#10;  appId: "..."&#10;};'></textarea>
+<div class="buttons"><button id="connect" type="submit">Verbinden</button></div>
+</form>
+</section>
+<section id="login" hidden>
+<h2>Inloggen</h2>
+<form id="loginForm">
+<label for="email">E-mailadres</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Wachtwoord</label><input id="password" type="password" autocomplete="current-password" required>
+<div class="buttons"><button id="signIn" type="submit">Inloggen</button><button class="secondary" type="button" id="changeConfig">Ander project</button></div>
+</form>
+</section>
+<section id="test" hidden>
+<h2>Testgegevens</h2>
+<small id="account"></small>
+<fieldset id="fields" disabled>
+<label class="check"><input id="teBezoeken" type="checkbox">Te bezoeken</label>
+<label class="check"><input id="bezocht" type="checkbox">Bezocht</label>
+<label for="note">Notitie</label><textarea id="note" maxlength="2000" placeholder="Typ hier een testnotitie..."></textarea>
+<div class="buttons"><button type="button" id="saveNote" disabled>Notitie opslaan</button></div>
+</fieldset>
+<p><small id="lastSave">Laatste cloudopslag: nog geen</small></p>
+<div class="buttons"><button class="secondary" type="button" id="signOut">Uitloggen</button></div>
+</section>
+<details id="help">
+<summary>Eenmalige installatie in Firebase</summary>
+<ol>
+<li>Open <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>. Maak een nieuw project (bijv. WimsApps-Test) met het gratis Spark-abonnement. Analytics is niet nodig.</li>
+<li>Registreer een webapp (het &lt;/&gt;-pictogram). Kopieer het volledige <code>firebaseConfig</code>-object en plak het in deze app. Geen service-accountbestand gebruiken.</li>
+<li>Open <strong>Authentication → Sign-in method</strong>. Activeer <strong>Email/Password</strong>. Voeg onder <strong>Users</strong> één testgebruiker toe met je eigen e-mailadres en een uniek wachtwoord.</li>
+<li>Open <strong>Firestore Database → Create database</strong>. Kies de gratis standaarddatabase (Standard edition, indien gevraagd), een Europese locatie en de productiemodus.</li>
+<li>Open in Firestore het tabblad <strong>Rules</strong>. Plaats onderstaande regels in dit nieuwe testproject en klik op Publish. Vul de UID van je aangemaakte testgebruiker in op de plaats van VUL_HIER_JE_UID_IN (te vinden bij Authentication → Users). Doe dit niet zomaar in een bestaand project met andere apps.
+<pre id="rules">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/apps/firebaseTest {
+      allow read, write: if request.auth != null
+        &amp;&amp; request.auth.uid == uid
+        &amp;&amp; uid == "VUL_HIER_JE_UID_IN";
+    }
+  }
+}</pre>
+<button id="copyRules" type="button" class="secondary">Regels kopiëren</button> <small id="copyStatus" aria-live="polite"></small></li>
+<li>Publiceer dit bestand op GitHub Pages (eventueel hernoemen naar index.html). Open dezelfde URL op je iPhone en pc. Plak de configuratie eenmalig per apparaat en log met dezelfde gebruiker in.</li>
+<li>Wijzig een vinkje. Op het andere apparaat moet het automatisch verschijnen. Typ een notitie en klik op Notitie opslaan. Sluit de app, open hem opnieuw en controleer de gegevens.</li>
+</ol>
+<p class="muted">De test gebruikt internet. Bewaar geen belangrijke gegevens zolang de verbinding niet is bevestigd. Deze test bevat geen duurzame offline-wachtrij.</p>
+</details>
+<footer>v1.0</footer>
+</main>
+<script type="module">
+// Optioneel: plak hier rechtstreeks het Firebase-configuratieobject in de broncode.
+// Dan hoef je de configuratie niet afzonderlijk op elk apparaat in te voeren.
+const ingebouwdeConfig = null;
+const sleutel = "WimsApps.FirebaseTest.config.v1";
+const $ = id => document.getElementById(id);
+const status = (tekst, soort = "") => {
+  $("status").textContent = tekst;
+  $("status").dataset.kind = soort;
+};
+let sdk, auth, db, docRef, stopLuisteren, actiefGebruiker;
+let noteDirty = false, laatsteData = {}, gereed = false, bezig = false;
+let schrijffout = false;
+
+function leesConfig(tekst) {
+  // Accepteert JSON of het gebruikelijke firebaseConfig-object uit de console.
+  // Geen eval: alleen JSON met eventueel on-gequote sleutels.
+  const begin = tekst.indexOf("{"), eind = tekst.lastIndexOf("}");
+  if (begin < 0 || eind <= begin) throw new Error("Dit is geen configuratieobject.");
+  const object = JSON.parse(tekst.slice(begin, eind + 1)
+    .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
+    .replace(/,\s*}/g, "}"));
+  for (const naam of ["apiKey","projectId","appId","authDomain"]) {
+    if (typeof object[naam] !== "string" || !object[naam].trim() || object[naam].includes("...")) {
+      throw new Error("De configuratie mist " + naam + ".");
+    }
+  }
+  return object;
+}
+function laadLokaleConfig() {
+  try { return JSON.parse(localStorage.getItem(sleutel) || "null"); } catch { return null; }
+}
+function bewaarConfig(config) {
+  try { localStorage.setItem(sleutel, JSON.stringify(config)); } catch {}
+}
+function toon(scherm) {
+  for (const id of ["setup","login","test"]) $(id).hidden = id !== scherm;
+}
+function foutmelding(fout) {
+  const codes = {
+    "auth/invalid-credential": "Onjuist e-mailadres of wachtwoord.",
+    "auth/operation-not-allowed": "Email/Password is nog niet ingeschakeld.",
+    "auth/network-request-failed": "Geen verbinding met Firebase.",
+    "auth/invalid-api-key": "De API-key is ongeldig.",
+    "permission-denied": "Geen toegang. Controleer de Firestore-regels en de UID.",
+    "unavailable": "Firebase is tijdelijk niet bereikbaar."
+  };
+  return codes[fout.code] || (fout.code ? fout.code + ": " : "") + fout.message;
+}
+function toonData(data) {
+  $("teBezoeken").checked = data.teBezoeken === true;
+  $("bezocht").checked = data.bezocht === true;
+  if (!noteDirty) $("note").value = typeof data.notitie === "string" ? data.notitie : "";
+  const datum = data.gewijzigdOp?.toDate?.();
+  $("lastSave").textContent = "Laatste cloudopslag: " +
+    (datum ? datum.toLocaleString("nl-NL") : "nog geen bevestigde opslag");
+}
+function luister(gebruiker) {
+  stopLuisteren?.();
+  stopLuisteren = undefined;
+  actiefGebruiker = gebruiker;
+  docRef = undefined;
+  gereed = false;
+  noteDirty = false;
+  schrijffout = false;
+  laatsteData = {};
+  $("fields").disabled = true;
+  $("saveNote").disabled = true;
+  toonData({});
+  if (!gebruiker) {
+    toon("login");
+    status("Firebase gekoppeld. Log in om je gegevens te openen.");
+    return;
+  }
+  $("account").textContent = gebruiker.email || "";
+  toon("test");
+  status("Gegevens bij Firebase ophalen…", "wait");
+  docRef = sdk.doc(db, "users", gebruiker.uid, "apps", "firebaseTest");
+  stopLuisteren = sdk.onSnapshot(docRef, { includeMetadataChanges: true }, snap => {
+    if (actiefGebruiker !== gebruiker) return;
+    if (snap.metadata.fromCache) {
+      if (!schrijffout) status("Wachten op verbinding met Firebase…", "wait");
+      $("fields").disabled = true;
+      return;
+    }
+    laatsteData = snap.exists() ? snap.data() : {};
+    toonData(laatsteData);
+    gereed = true;
+    $("fields").disabled = false;
+    $("saveNote").disabled = !noteDirty;
+    if (!schrijffout) status(snap.metadata.hasPendingWrites
+      ? "Wijziging wordt opgeslagen…" : "Verbonden · gegevens gesynchroniseerd.",
+      snap.metadata.hasPendingWrites ? "wait" : "ok");
+  }, fout => {
+    if (actiefGebruiker !== gebruiker) return;
+    gereed = false;
+    $("fields").disabled = true;
+    status(foutmelding(fout), "error");
+  });
+}
+async function verbind(config) {
+  if (bezig) return;
+  bezig = true;
+  $("connect").disabled = true;
+  status("Verbinding met Firebase maken…", "wait");
+  try {
+    const basis = "https://www.gstatic.com/firebasejs/13.5.1/";
+    const [app, authenticatie, firestore] = await Promise.all([
+      import(basis + "firebase-app.js"), import(basis + "firebase-auth.js"),
+      import(basis + "firebase-firestore.js")
+    ]);
+    sdk = {...app, ...authenticatie, ...firestore};
+    const firebaseApp = sdk.initializeApp(config, "firebase-test-" + Date.now());
+    auth = sdk.getAuth(firebaseApp);
+    db = sdk.getFirestore(firebaseApp);
+    bewaarConfig(config);
+    sdk.onAuthStateChanged(auth, luister, fout => status(foutmelding(fout),"error"));
+  } catch (fout) {
+    status("Verbinding mislukt: " + foutmelding(fout), "error");
+    $("connect").disabled = false;
+  } finally { bezig = false; }
+}
+async function schrijf(wijziging) {
+  if (!gereed || !docRef) return false;
+  const gebruiker = actiefGebruiker;
+  schrijffout = false;
+  status("Wijziging wordt opgeslagen…", "wait");
+  try {
+    await sdk.setDoc(docRef, {...wijziging, gewijzigdOp: sdk.serverTimestamp()}, {merge:true});
+    return actiefGebruiker === gebruiker;
+  } catch (fout) {
+    if (actiefGebruiker === gebruiker) {
+      schrijffout = true;
+      toonData(laatsteData);
+      status("Opslaan mislukt: " + foutmelding(fout), "error");
+    }
+    return false;
+  }
+}
+$("configForm").addEventListener("submit", e => {
+  e.preventDefault();
+  try { verbind(leesConfig($("config").value)); }
+  catch(fout) { status(foutmelding(fout), "error"); }
+});
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("signIn").disabled = true;
+  status("Inloggen…", "wait");
+  try { await sdk.signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch (fout) { status(foutmelding(fout),"error"); }
+  finally { $("password").value = ""; $("signIn").disabled = false; }
+});
+$("changeConfig").addEventListener("click", () => {
+  try { localStorage.removeItem(sleutel); } catch {}
+  location.reload();
+});
+$("signOut").addEventListener("click", async () => {
+  if (noteDirty && !confirm("De notitie is nog niet opgeslagen. Toch uitloggen?")) return;
+  try { await sdk.signOut(auth); }
+  catch(fout) { status(foutmelding(fout), "error"); }
+});
+for (const veld of ["teBezoeken","bezocht"]) {
+  $(veld).addEventListener("change", () => schrijf({[veld]:$(veld).checked}));
+}
+$("note").addEventListener("input", () => {
+  noteDirty = true;
+  $("saveNote").disabled = false;
+});
+$("saveNote").addEventListener("click", async () => {
+  const waarde = $("note").value;
+  $("saveNote").disabled = true;
+  if (await schrijf({notitie:waarde}) && $("note").value === waarde) {
+    noteDirty = false;
+  }
+  $("saveNote").disabled = !noteDirty;
+});
+$("copyRules").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("rules").textContent);
+    $("copyStatus").textContent = "Gekopieerd";
+  } catch { $("copyStatus").textContent = "Selecteer de regels en kopieer handmatig."; }
+});
+$("changeConfig").hidden = !!ingebouwdeConfig;
+const config = ingebouwdeConfig || laadLokaleConfig();
+if (config) {
+  $("config").value = JSON.stringify(config, null, 2);
+  verbind(config);
+} else {
+  $("help").open = true;
+}
+</script>
+</body>
+</html>
